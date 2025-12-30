@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title> 💬💬💬 Messenger 💬💬💬 </title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <h1> 💬💬💬 Messenger 💬💬💬</h1>
+        
+        <div id="connection-status" class="connection-status disconnected">
+            Disconnected
+        </div>
+        
+        <button id="connect-btn" class="connect-button">Connect to Server</button>
+        
+        <div id="chat-area"></div>
+        
+        <div class="input-area">
+            <input type="text" id="message-input" placeholder="Type your message..." disabled>
+            <button id="send-button" disabled>Send</button>
+        </div>
+    </div>
+
+    <script>
+        let ws = null;
+        const connectBtn = document.getElementById('connect-btn');
+        const statusDiv = document.getElementById('connection-status');
+        const chatArea = document.getElementById('chat-area');
+        const messageInput = document.getElementById('message-input');
+        const sendButton = document.getElementById('send-button');
+
+        function addMessage(text, isSystem = false) {
+            const div = document.createElement('div');
+            div.className = isSystem ? 'message system' : 'message';
+            div.textContent = text;
+            chatArea.appendChild(div);
+            chatArea.scrollTop = chatArea.scrollHeight;
+        }
+
+        connectBtn.addEventListener('click', () => {
+            if (ws) return; // Already connected
+            
+            addMessage('Connecting to server...', true);
+            
+            ws = new WebSocket('ws://localhost:8080');
+            
+            ws.onopen = () => {
+                statusDiv.textContent = 'Connected';
+                statusDiv.className = 'connection-status connected';
+                connectBtn.disabled = true;
+                messageInput.disabled = false;
+                sendButton.disabled = false;
+                addMessage('✅ Connected to server!', true);
+            };
+            
+            ws.onmessage = (event) => {
+                const data = JSON.parse(event.data);
+                addMessage(data.data, data.type === 'system');
+            };
+            
+            ws.onclose = () => {
+                statusDiv.textContent = 'Disconnected';
+                statusDiv.className = 'connection-status disconnected';
+                connectBtn.disabled = false;
+                messageInput.disabled = true;
+                sendButton.disabled = true;
+                addMessage('❌ Disconnected from server', true);
+                ws = null;
+            };
+            
+            ws.onerror = (error) => {
+                addMessage('❌ Connection error', true);
+            };
+        });
+
+        sendButton.addEventListener('click', sendMessage);
+        messageInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') sendMessage();
+        });
+
+        function sendMessage() {
+            const text = messageInput.value.trim();
+            if (text && ws) {
+                ws.send(JSON.stringify({ text: text }));
+                addMessage(`You: ${text}`);
+                messageInput.value = '';
+            }
+        }
+    </script>
+</body>
+</html>

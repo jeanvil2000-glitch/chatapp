@@ -1,0 +1,12 @@
+{
+  "name": "aim-messenger",
+  "version": "1.0.0",
+  "description": "AIM Messenger with WebSocket support",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "ws": "^8.18.3"
+  }
+}
